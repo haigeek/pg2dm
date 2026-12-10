@@ -14,6 +14,7 @@ import (
 	"pg2dm/internal/httpapi"
 	"pg2dm/internal/migrate"
 	"pg2dm/internal/task"
+	"pg2dm/internal/webui"
 )
 
 func main() {
@@ -29,9 +30,13 @@ func main() {
 	}
 
 	manager := task.NewManager(migrate.Execute)
+	handler, err := webui.New(httpapi.NewWithDataSources(manager, dataSourceStore), os.Getenv("PG2DM_BASE_PATH"))
+	if err != nil {
+		log.Fatalf("前端路径配置无效: %v", err)
+	}
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           httpapi.NewWithDataSources(manager, dataSourceStore),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,

@@ -18,6 +18,11 @@ __debug_bin*
 /pg2dm.exe
 *.test
 coverage.out
+/build/
+
+# 嵌入前端产物（干净 checkout 保留 .gitkeep 占位）
+internal/webui/assets/*
+!internal/webui/assets/.gitkeep
 
 # 本地敏感配置（数据源文件包含明文密码）
 /config/datasources.json

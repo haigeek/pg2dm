@@ -1,0 +1,15 @@
+services:
+  pg2dm:
+    build: .
+    image: pg2dm:latest
+    environment:
+      PG2DM_ADDR: 0.0.0.0:8080
+      PG2DM_DATASOURCES_FILE: /data/datasources.json
+      PG2DM_BASE_PATH: ${PG2DM_BASE_PATH:-/pg2dm}
+    ports:
+      - "8080:8080"
+    volumes:
+      - pg2dm-data:/data
+
+volumes:
+  pg2dm-data:

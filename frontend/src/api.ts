@@ -12,6 +12,7 @@ import type {
   TaskView,
   TestConnectionResponse,
 } from './types'
+import { withRuntimeBase } from './base'
 
 function errorMessage(payload: unknown, text: string, status: number): string {
   if (payload && typeof payload === 'object' && 'error' in payload) {
@@ -21,7 +22,7 @@ function errorMessage(payload: unknown, text: string, status: number): string {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, init)
+  const response = await fetch(withRuntimeBase(path), init)
   const text = await response.text()
   let payload: unknown = null
   if (text) {

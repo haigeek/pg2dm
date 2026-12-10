@@ -7,6 +7,9 @@ Naive UI。
 当前版本面向首版联调：**没有使用真实 PostgreSQL/达梦连接做集成验证**，测试使用
 `sqlmock` 和内存假实现覆盖迁移编排、类型转换、HTTP 契约与并发限制。真实环境首次使用前请先用非生产库验证。
 
+生产构建会把 Vue 前端嵌入 Go 二进制，由同一个进程提供页面和 API；也支持部署在
+`/pg2dm` 等路径前缀下。Vite 开发服务器仍可用于日常前端调试。
+
 ## 快速启动
 
 环境要求：
@@ -14,6 +17,7 @@ Naive UI。
 - Go 1.25+
 - Node.js 20+（仅前端）
 - 可访问的 PostgreSQL 与达梦数据库
+- Docker（仅容器部署时需要）
 
 开发时分别启动两个进程。
 
@@ -38,6 +42,17 @@ PG2DM_DATASOURCES_FILE=/path/to/datasources.json go run ./cmd/pg2dm
 文件不存在时按空列表启动；首次保存会自动创建目录（`0700`）和文件（`0600`）。
 启动时读取已有文件，手动编辑后必须重启后端才会生效，没有热加载。
 
+监听路径前缀由 `PG2DM_BASE_PATH` 控制，默认空（等价于 `/`，即根路径）：
+
+```bash
+PG2DM_BASE_PATH=/pg2dm go run ./cmd/pg2dm
+```
+
+前缀必须以 `/` 开头，支持多级路径如 `/team/pg2dm`；尾部斜杠会被去掉。包含
+`?`、`#`、`%`、反斜杠、重复斜杠、`.`/`..` 段、空白或控制字符的前缀会在启动时
+报错。前缀在进程启动时固定，不支持自动侦测 `X-Forwarded-Prefix`，也不支持
+"代理剥掉前缀、后端仍按根路径" 的模式。
+
 > 安全提示：`config/datasources.json` 保存本地数据源连接信息，包含明文密码，
 > 已被 `.gitignore` 排除，请勿提交或强制添加。仓库只应提交
 > `config/datasources.example.json`；生产环境建议为迁移单独创建最小权限账号。
@@ -51,9 +66,87 @@ npm run dev
 ```
 
 打开 `http://127.0.0.1:5173`。Vite 会把 `/api` 代理到
-`http://127.0.0.1:8080`。后端不嵌入前端静态资源。
+`http://127.0.0.1:8080`。开发模式不要求先构建前端；生产部署则由 Go 后端直接
+提供嵌入的静态资源，不需要额外 Nginx 静态目录或前端容器。
 在「新建迁移」「迁移任务」「数据源管理」之间切换时，新建迁移表单在本次页面
 会话内保留（仅内存，不使用浏览器存储）；浏览器刷新后仍会重置。
+
+### 生产构建（单二进制）
+
+仓库根目录执行：
+
+```bash
+make build
+```
+
+该目标会依次执行 `npm ci`、`npm run build`（内含 `vue-tsc` 类型检查），把
+`frontend/dist` 同步到 `internal/webui/assets`（保留 `.gitkeep`，清理旧
+bundle），最后编译出 `build/pg2dm`。随后直接运行：
+
+```bash
+./build/pg2dm
+# 或部署到子路径
+PG2DM_BASE_PATH=/pg2dm ./build/pg2dm
+```
+
+浏览器访问 `http://127.0.0.1:8080/` 或
+`http://127.0.0.1:8080/pg2dm/`。前端资源使用相对路径，页面在 `<head>` 最前注入
+`<base>` 和运行时配置，因此同一份 bundle 只需修改 `PG2DM_BASE_PATH` 并重启即可
+更换前缀，不需要重新构建前端。
+
+生成的 `internal/webui/assets` 内容和 `build/` 均已加入 `.gitignore`。全新
+checkout 只保留 `internal/webui/assets/.gitkeep`：此时 API 仍可正常使用，但页面
+会返回 503 并提示运行 `make build` 或使用 Vite 开发模式，不会伪装成已打包成功。
+
+### Docker
+
+构建并运行（镜像默认根路径，数据源文件放在 `/data` 命名卷）：
+
+```bash
+docker build -t pg2dm:latest .
+docker run -d --name pg2dm \
+  -p 8080:8080 \
+  -v pg2dm-data:/data \
+  -e PG2DM_BASE_PATH=/ \
+  pg2dm:latest
+```
+
+也可以使用 `make image`，或直接使用仓库内的 Compose 配置（默认示例前缀为
+`/pg2dm`，可用环境变量覆盖）：
+
+```bash
+docker compose up -d --build
+PG2DM_BASE_PATH=/ docker compose up -d
+```
+
+镜像为多阶段构建：Node 22 构建前端，Go 1.25.8 以 `CGO_ENABLED=0` 编译 Linux
+二进制，最终 Alpine 镜像只包含该二进制、CA 证书和时区数据。容器以非 root
+用户运行，`/data` 可写并以命名卷持久化 `datasources.json`；镜像不包含任何真实
+配置。Compose 不会启动 PostgreSQL 或达梦容器，数据库地址仍通过页面填写。
+
+### 子路径与反向代理
+
+后端自身直接支持 `PG2DM_BASE_PATH=/pg2dm`。Nginx 需要保留前缀转发，`proxy_pass`
+末尾不要加 `/`：
+
+```nginx
+location /pg2dm/ {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+对应后端环境变量：
+
+```bash
+PG2DM_BASE_PATH=/pg2dm ./build/pg2dm
+```
+
+这样访问 `/pg2dm` 会 308 到 `/pg2dm/`（保留查询参数），`/pg2dm-other` 不会
+误匹配；首页、前端 history 深链、`/pg2dm/assets/*` 和 `/pg2dm/api/*` 都由同一
+进程处理。未知 API 与错误方法仍由 API 层返回 JSON/文本错误，不会回退成 HTML。
 
 ### Zed 调试后端
 
@@ -65,6 +158,9 @@ npm run dev
 
 所有请求和响应均为 JSON，字符编码为 UTF-8。任务列表/详情不包含数据库连接配置、
 用户名或密码；数据源详情是唯一例外，会返回完整 config 以便编辑和选择。
+
+下文路径均省略部署前缀。若设置 `PG2DM_BASE_PATH=/pg2dm`，实际接口为
+`/pg2dm/api/...`，例如 `POST /pg2dm/api/tasks`；前端会自动拼接运行时前缀。
 
 ### 连接测试
 
@@ -289,6 +385,8 @@ PostgreSQL/达梦分别选择已保存数据源并回填表单。选择只回填
   请自行保护配置文件。手动编辑后需重启，无热加载；文件损坏、版本不支持或记录
   非法时启动会清晰失败且不会覆盖原文件。
 - 工作台适合本机/受信网络使用，默认只监听 `127.0.0.1`。
+- 单进程只服务一个部署前缀；修改 `PG2DM_BASE_PATH` 后需重启。镜像默认根路径，
+  Compose 示例默认 `/pg2dm`。不支持自动侦测或剥离代理前缀，也未实现登录认证。
 - 数据源列表、保存响应、任务查询响应和日志不包含密码；`GET /api/datasources/{id}`
   例外返回完整配置。前端不会把密码写入 `localStorage`。
 - 达梦的空字符串/NULL 语义可能受兼容模式配置影响：PostgreSQL 的空字符串可能
@@ -311,7 +409,7 @@ go test -race ./...
 go vet ./...
 ```
 
-前端只做类型检查，不执行构建：
+前端开发阶段只做类型检查即可；生产发布需要实际打包（见上文 `make build`）：
 
 ```bash
 cd frontend
@@ -321,7 +419,9 @@ npm run typecheck
 测试覆盖类型映射、精确 numeric/NULL/二进制/时间、标识符引用、同名跳过、
 500 行分批提交、失败回滚与清理、清理失败残留行、任务并发冲突、API 凭据不泄露、
 空数组契约、HTTP 错误，以及数据源文件恢复、原子保存失败、名称冲突、
-密码保留/清空和 CRUD API。
+密码保留/清空和 CRUD API。`internal/webui` 另有根路径/多级前缀路由、308 与
+查询参数、边界路径、SPA 深链、相对资源、运行时配置注入顺序、缺失 bundle 的
+503 提示、未知 API/错误方法不回退 HTML、HEAD 与配置/源码不可访问等测试。
 
 ## 目录
 
@@ -329,9 +429,13 @@ npm run typecheck
 cmd/pg2dm/          后端入口
 internal/           连接、类型映射、迁移编排、任务管理、HTTP API
 internal/datasource/ 数据源 JSON 文件存储
+internal/webui/     嵌入前端资源、路径前缀、SPA 回退与运行时 base 注入
 config/datasources.example.json  数据源文件示例（空列表）
 config/datasources.json          本地数据源文件（含密码，已忽略，不提交）
 frontend/           Vue 3 管理台（含数据源管理）
 frontend/src/ui-template/  复用模板，局部修正 AppShell 布局
+Dockerfile          多阶段镜像构建
+compose.yaml        单服务 Compose 示例（命名卷持久化 /data）
+Makefile            make build（前端打包 + Go 二进制）与 make image
 .zed/debug.json     Zed/Delve 调试配置
 ```

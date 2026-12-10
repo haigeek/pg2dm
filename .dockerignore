@@ -1,0 +1,23 @@
+.git
+.gitignore
+.zed
+.idea
+.vscode
+.DS_Store
+
+**/node_modules
+frontend/dist
+frontend/.vite
+
+# 嵌入资源必须在镜像构建阶段生成，避免带入宿主机旧产物。
+internal/webui/assets/*
+!internal/webui/assets/.gitkeep
+
+# 本地配置可能包含真实凭据，绝不进入构建上下文。
+config
+.env
+.env.*
+
+__debug_bin*
+build
+*.log
