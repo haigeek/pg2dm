@@ -1,0 +1,14 @@
+[
+  {
+    "label": "调试 pg2dm 后端",
+    "adapter": "Delve",
+    "request": "launch",
+    "mode": "debug",
+    "program": "./cmd/pg2dm",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "env": {
+      "PG2DM_ADDR": "127.0.0.1:8080"
+    },
+    "stopOnEntry": false
+  }
+]

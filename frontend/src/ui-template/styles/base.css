@@ -1,0 +1,285 @@
+@import './tokens.css';
+
+/*
+ * 全局基础样式 + 布局工具类。
+ * 约定：页面结构和间距使用这里的类，颜色/字号/圆角使用 tokens.css 变量；
+ * 只把一次性样式写在页面 scoped style 中。
+ */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--ui-font-family);
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre {
+  font-family: var(--ui-font-family-mono);
+}
+
+/* ---------- 页面骨架 ---------- */
+
+.page {
+  padding: var(--ui-space-4) var(--ui-space-5) var(--ui-space-8);
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--ui-space-4);
+}
+
+.page-title {
+  margin: 0 0 var(--ui-space-1);
+  font-size: var(--ui-font-size-title);
+  font-weight: 600;
+}
+
+.page-desc {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: var(--ui-font-size-desc);
+}
+
+.page-back {
+  display: inline-flex;
+  margin-bottom: 10px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  align-items: center;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* ---------- 列表页 ---------- */
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-3);
+  align-items: center;
+}
+
+.filter-fields,
+.filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  align-items: center;
+}
+
+.filter-actions {
+  margin-left: auto;
+}
+
+.table-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.table-actions > * {
+  margin: 0;
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+/* ---------- 详情页 ---------- */
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  align-items: center;
+  margin-bottom: var(--ui-space-4);
+  padding: 10px var(--ui-space-3);
+  border: 1px solid var(--ui-border-color);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-bg-soft);
+}
+
+.action-label {
+  margin-right: var(--ui-space-1);
+  color: var(--ui-text-muted);
+  font-size: var(--ui-font-size-muted);
+}
+
+.progress-meta,
+.card-header {
+  display: flex;
+  gap: var(--ui-space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.progress-meta {
+  margin-bottom: var(--ui-space-2);
+}
+
+/* ---------- 弹窗 ---------- */
+
+.dialog-footer,
+.modal-actions {
+  display: flex;
+  gap: var(--ui-space-2);
+  justify-content: flex-end;
+}
+
+/* ---------- 文本工具 ---------- */
+
+.mono {
+  font-family: var(--ui-font-family-mono);
+  font-size: var(--ui-font-size-muted);
+}
+
+.muted {
+  color: var(--ui-text-muted);
+  font-size: var(--ui-font-size-muted);
+}
+
+/* ---------- 日志面板 ---------- */
+
+.log-box,
+.log-viewer {
+  max-height: 420px;
+  height: 320px;
+  overflow: auto;
+  padding: var(--ui-space-3);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-log-bg);
+  color: var(--ui-log-text);
+  font-family: var(--ui-font-family-mono);
+  font-size: var(--ui-font-size-muted);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.log-line {
+  margin: 0;
+}
+
+/* ---------- 应用外壳 ---------- */
+
+.shell-header {
+  display: flex;
+  gap: var(--ui-space-3);
+  align-items: center;
+  height: var(--ui-header-height);
+  padding: 0 var(--ui-space-4);
+}
+
+.shell > .n-layout-scroll-container {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.brand-name {
+  font-size: var(--ui-font-size-title);
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.brand-mark {
+  color: var(--ui-text-secondary);
+  font-size: var(--ui-font-size-muted);
+}
+
+.shell-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.shell-sider {
+  flex: none;
+  align-self: stretch;
+  border-right: 1px solid var(--ui-border-color);
+}
+
+.shell-content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 760px) {
+  .page {
+    padding: 14px var(--ui-space-3) var(--ui-space-6);
+  }
+
+  .shell-header {
+    padding: 0 var(--ui-space-3);
+  }
+
+  .brand-mark,
+  .header-tag {
+    display: none;
+  }
+
+  .filter-fields,
+  .filter-actions {
+    width: 100%;
+  }
+
+  /* 仅用于覆盖 Naive 组件的内联宽度，集中在此处，避免页面里散落 !important */
+  .filter-fields > * {
+    width: 100% !important;
+  }
+
+  .filter-actions {
+    margin-left: 0;
+  }
+
+  .filter-actions > * {
+    flex: 1;
+  }
+
+  .pager {
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+}

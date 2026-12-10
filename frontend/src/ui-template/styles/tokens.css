@@ -1,0 +1,56 @@
+:root {
+  color-scheme: light;
+
+  /* 品牌色：与 Naive UI primary 保持一致 */
+  --ui-color-primary: #1668dc;
+  --ui-color-primary-hover: #2f7de1;
+  --ui-color-primary-pressed: #0f58c2;
+  --ui-color-primary-soft: #f5f8ff;
+
+  /* 文本 */
+  --ui-text-primary: #333639;
+  --ui-text-secondary: #777;
+  --ui-text-muted: #888;
+  --ui-text-soft: #555;
+
+  /* 语义色（用于纯文本提示，组件内仍优先用 NAlert / NTag） */
+  --ui-color-warning-text: #c77b00;
+  --ui-color-error-text: #d03050;
+
+  /* 边框与背景 */
+  --ui-border-color: #efeff5;
+  --ui-border-color-strong: #c8c9cc;
+  --ui-bg-soft: #fafafa;
+
+  /* 圆角 */
+  --ui-radius-sm: 4px;
+  --ui-radius-md: 6px;
+
+  /* 字体 */
+  --ui-font-family: system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  --ui-font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ui-font-size-title: 18px;
+  --ui-font-size-base: 14px;
+  --ui-font-size-desc: 13px;
+  --ui-font-size-muted: 12px;
+
+  /* 间距：页面内只使用这套梯度 */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-5: 20px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+
+  /* 布局 */
+  --ui-header-height: 52px;
+  --ui-sider-width: 180px;
+  --ui-sider-collapsed-width: 48px;
+
+  /* 日志面板 */
+  --ui-log-bg: #1e1e1e;
+  --ui-log-text: #d6d6d6;
+  --ui-log-muted: #8b949e;
+}

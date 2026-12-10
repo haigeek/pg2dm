@@ -1,0 +1,33 @@
+# 操作系统与编辑器
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# 本机代理配置（含本地路径）
+/AGENTS.md
+
+# 前端依赖与产物
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Go 调试与构建产物
+__debug_bin*
+/pg2dm
+/pg2dm.exe
+*.test
+coverage.out
+
+# 本地敏感配置（数据源文件包含明文密码）
+/config/datasources.json
+/config/datasources.local.json
+/config/datasources.*.json
+!/config/datasources.example.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
