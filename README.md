@@ -1,8 +1,16 @@
 # pg2dm
 
+[中文](README.md) | [English](README.en.md)
+
 `pg2dm` 将 PostgreSQL 普通非分区表复制到达梦数据库。后端使用 Go 标准库
 `net/http` + `database/sql`，不引入 ORM；前端使用 Vue 3 + TypeScript + Vite +
 Naive UI。
+
+> **English overview**: `pg2dm` migrates ordinary, non-partitioned PostgreSQL tables
+> to Dameng (DM8). The backend uses Go's standard `net/http` and `database/sql`
+> without an ORM; the frontend uses Vue 3, TypeScript, Vite, and Naive UI. It supports
+> schema conversion, batch data copy, optional uppercase table/column names, path-prefix
+> deployment, and Docker.
 
 **关键词 / Keywords**：PostgreSQL、达梦数据库（DM8）、数据库迁移、数据复制、
 表结构转换、Go、Vue 3、TypeScript、Docker；PostgreSQL, Dameng (DM8), database
