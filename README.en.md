@@ -77,6 +77,31 @@ docker compose up -d --build
 The image defaults to the root path; the Compose example defaults to `/pg2dm`.
 Override it with `PG2DM_BASE_PATH`.
 
+### Path prefix and Nginx
+
+`PG2DM_BASE_PATH` defaults to `/` (empty) and supports multi-level prefixes such
+as `/team/pg2dm`. It must start with `/`; a trailing slash is removed. Restart
+after changing it. Nginx must preserve the prefix when proxying; do not add a
+trailing `/` to `proxy_pass`:
+
+```nginx
+location /pg2dm/ {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+```bash
+PG2DM_BASE_PATH=/pg2dm ./build/pg2dm
+```
+
+`/pg2dm` redirects to `/pg2dm/` with a 308 (query parameters preserved), while
+`/pg2dm-other` is not matched. Pages, SPA deep links, `/pg2dm/assets/*`, and
+`/pg2dm/api/*` are all served by the same process. Automatic detection of
+`X-Forwarded-Prefix` and proxy prefix stripping are not supported.
+
 ## API
 
 All endpoints return JSON; paths omit the deployment prefix. Task responses do

@@ -70,6 +70,29 @@ docker compose up -d --build
 
 镜像默认根路径，Compose 示例默认 `/pg2dm`，可用 `PG2DM_BASE_PATH` 覆盖。
 
+### 路径前缀与 Nginx
+
+`PG2DM_BASE_PATH` 默认 `/`（空），支持 `/team/pg2dm` 等多级前缀；必须以 `/`
+开头，尾部斜杠会被去掉，修改后需重启。Nginx 代理需保留前缀，`proxy_pass`
+末尾不要加 `/`：
+
+```nginx
+location /pg2dm/ {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+```bash
+PG2DM_BASE_PATH=/pg2dm ./build/pg2dm
+```
+
+访问 `/pg2dm` 会 308 到 `/pg2dm/`（保留查询参数），`/pg2dm-other` 不会误匹配；
+页面、SPA 深链、`/pg2dm/assets/*` 和 `/pg2dm/api/*` 均由同一进程处理。不支持
+自动侦测 `X-Forwarded-Prefix`，也不支持代理剥掉前缀后按根路径访问。
+
 ## API
 
 所有接口返回 JSON；路径省略部署前缀。任务响应不含密码，数据源详情除外。
