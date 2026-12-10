@@ -4,6 +4,10 @@
 `net/http` + `database/sql`，不引入 ORM；前端使用 Vue 3 + TypeScript + Vite +
 Naive UI。
 
+**关键词 / Keywords**：PostgreSQL、达梦数据库（DM8）、数据库迁移、数据复制、
+表结构转换、Go、Vue 3、TypeScript、Docker；PostgreSQL, Dameng (DM8), database
+migration, data migration, schema conversion, ETL, Go, Vue 3, TypeScript, Docker.
+
 当前版本面向首版联调：**没有使用真实 PostgreSQL/达梦连接做集成验证**，测试使用
 `sqlmock` 和内存假实现覆盖迁移编排、类型转换、HTTP 契约与并发限制。真实环境首次使用前请先用非生产库验证。
 
