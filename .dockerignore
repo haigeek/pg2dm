@@ -17,6 +17,8 @@ internal/webui/assets/*
 config
 .env
 .env.*
+BUILD.local.md
+buildkitd.local.toml
 
 __debug_bin*
 build

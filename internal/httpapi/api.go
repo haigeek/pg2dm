@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -255,6 +256,8 @@ func writeDataSourceError(writer http.ResponseWriter, err error) {
 	case errors.As(err, &validation):
 		writeError(writer, http.StatusBadRequest, validation.Error())
 	default:
+		// 存储路径、权限等内部错误不返回给前端，但必须留在服务端日志中便于排查。
+		log.Printf("数据源存储操作失败: %v", err)
 		writeError(writer, http.StatusInternalServerError, "数据源存储操作失败")
 	}
 }

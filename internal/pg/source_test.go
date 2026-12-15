@@ -33,6 +33,29 @@ func TestTablesExcludesPartitions(t *testing.T) {
 	}
 }
 
+func TestTablesBeforePG10OmitsPartitionFilter(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	mock.ExpectQuery(`(?s)WHERE n\.nspname = \$1 AND c\.relkind = 'r'\s+ORDER BY c\.relname`).
+		WithArgs("public").
+		WillReturnRows(sqlmock.NewRows([]string{"relname"}).AddRow("legacy"))
+
+	source := &Source{db: db, serverVersion: 90600}
+	tables, err := source.Tables(context.Background(), "public")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tables) != 1 || tables[0] != "legacy" {
+		t.Fatalf("unexpected tables: %v", tables)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestTableInfoExcludesPartitionsAndReadsCatalog(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	if err != nil {
@@ -53,6 +76,32 @@ func TestTableInfoExcludesPartitionsAndReadsCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(info.Columns) != 2 || info.Columns[0].Name != "id" || !info.Columns[0].PrimaryKey {
+		t.Fatalf("unexpected info: %+v", info)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTableInfoBeforePG12UsesGeneratedFallback(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	rows := sqlmock.NewRows([]string{
+		"attname", "typname", "format_type", "attnotnull", "is_pk", "atttypmod", "generated",
+	}).AddRow("id", "int4", "integer", true, true, -1, false)
+	mock.ExpectQuery(`(?s)FALSE\s+FROM pg_attribute.*relkind = 'r'\s+ORDER BY a\.attnum`).
+		WithArgs("public", "legacy").
+		WillReturnRows(rows)
+
+	source := &Source{db: db, serverVersion: 90600}
+	info, err := source.TableInfo(context.Background(), "public", "legacy")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(info.Columns) != 1 || info.Columns[0].Generated {
 		t.Fatalf("unexpected info: %+v", info)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {

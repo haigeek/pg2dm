@@ -36,3 +36,7 @@ internal/webui/assets/*
 *.key
 *.p12
 *.jks
+
+# 本地多架构构建说明与 BuildKit 配置（含内网 registry 地址）
+/BUILD.local.md
+/buildkitd.local.toml

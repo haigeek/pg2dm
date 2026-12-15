@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -14,7 +15,7 @@ import (
 	"pg2dm/internal/secret"
 )
 
-const metadataQuery = `
+const metadataQueryTemplate = `
 SELECT
 	a.attname,
 	t.typname,
@@ -22,7 +23,7 @@ SELECT
 	a.attnotnull,
 	(pk.attnum IS NOT NULL),
 	a.atttypmod,
-	(a.attgenerated <> '')
+	%s
 FROM pg_attribute a
 JOIN pg_class c ON c.oid = a.attrelid
 JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -33,12 +34,28 @@ LEFT JOIN (
 	WHERE i.indisprimary
 ) pk ON pk.indrelid = a.attrelid AND pk.attnum = a.attnum
 WHERE n.nspname = $1 AND c.relname = $2 AND a.attnum > 0 AND NOT a.attisdropped
-  AND c.relkind = 'r' AND NOT c.relispartition
+  AND c.relkind = 'r' %s
 ORDER BY a.attnum`
 
+const tablesQuery = `
+SELECT c.relname
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = $1 AND c.relkind = 'r' AND NOT c.relispartition
+ORDER BY c.relname`
+
+// PostgreSQL 9.6 没有分区标记，移除 relispartition 条件。
+const tablesQueryBeforePG10 = `
+SELECT c.relname
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = $1 AND c.relkind = 'r'
+ORDER BY c.relname`
+
 type Source struct {
-	db  *sql.DB
-	cfg model.ConnectionConfig
+	db            *sql.DB
+	cfg           model.ConnectionConfig
+	serverVersion int
 }
 
 // NewFromDB 便于测试注入数据库连接。
@@ -72,7 +89,17 @@ func Open(ctx context.Context, cfg model.ConnectionConfig) (*Source, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("设置 PostgreSQL 浮点格式失败: %s", secret.Sanitize(err.Error(), cfg))
 	}
-	return &Source{db: db, cfg: cfg}, nil
+	var versionText string
+	if err := db.QueryRowContext(pingCtx, "SHOW server_version_num").Scan(&versionText); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("读取 PostgreSQL 版本失败: %s", secret.Sanitize(err.Error(), cfg))
+	}
+	serverVersion, err := strconv.Atoi(strings.TrimSpace(versionText))
+	if err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("PostgreSQL 版本号无效: %s", versionText)
+	}
+	return &Source{db: db, cfg: cfg, serverVersion: serverVersion}, nil
 }
 
 func (source *Source) Close() error { return source.db.Close() }
@@ -107,12 +134,10 @@ ORDER BY nspname`
 
 func (source *Source) Tables(ctx context.Context, schema string) ([]string, error) {
 	// relkind='r' 只返回普通表，排除分区父表、视图、外部表等。
-	const query = `
-SELECT c.relname
-FROM pg_class c
-JOIN pg_namespace n ON n.oid = c.relnamespace
-WHERE n.nspname = $1 AND c.relkind = 'r' AND NOT c.relispartition
-ORDER BY c.relname`
+	query := tablesQuery
+	if source.serverVersion > 0 && source.serverVersion < 100000 {
+		query = tablesQueryBeforePG10
+	}
 	rows, err := source.db.QueryContext(ctx, query, schema)
 	if err != nil {
 		return nil, fmt.Errorf("读取表列表失败: %s", secret.Sanitize(err.Error(), source.cfg))
@@ -134,7 +159,17 @@ ORDER BY c.relname`
 }
 
 func (source *Source) TableInfo(ctx context.Context, schema, table string) (model.TableInfo, error) {
-	rows, err := source.db.QueryContext(ctx, metadataQuery, schema, table)
+	// attgenerated 从 PostgreSQL 12 开始存在；旧版本用 FALSE 补齐同一列。
+	generatedExpression := "(a.attgenerated <> '')"
+	if source.serverVersion > 0 && source.serverVersion < 120000 {
+		generatedExpression = "FALSE"
+	}
+	partitionFilter := "AND NOT c.relispartition"
+	if source.serverVersion > 0 && source.serverVersion < 100000 {
+		partitionFilter = ""
+	}
+	query := fmt.Sprintf(metadataQueryTemplate, generatedExpression, partitionFilter)
+	rows, err := source.db.QueryContext(ctx, query, schema, table)
 	if err != nil {
 		return model.TableInfo{}, fmt.Errorf("读取表结构失败: %s", secret.Sanitize(err.Error(), source.cfg))
 	}
